@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniShelf | Peer-to-Peer Campus Textbook & Gear Exchange</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('marketplace')">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          U
+        </div>
+        <div>
+          <span class="font-bold text-lg tracking-tight text-slate-900">UniShelf</span>
+          <span class="hidden sm:inline-block ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+            Campus C2C
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 sm:gap-2 bg-slate-100 p-1 rounded-lg">
+        <button id="tab-marketplace" onclick="switchTab('marketplace')"
+          class="px-3 py-1.5 rounded-md text-sm font-medium bg-white text-slate-900 shadow-sm transition">
+          Marketplace
+        </button>
+        <button id="tab-iso" onclick="switchTab('iso')"
+          class="px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+          <span>ISO Board</span>
+          <span id="iso-count-badge" class="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.2 rounded-full font-semibold">2</span>
+        </button>
+      </nav>
+
+      <!-- Post Item CTA -->
+      <button onclick="openModal('post-modal')"
+        class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+        <span>+ Post Item</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero / Trust Banner -->
+  <section class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-blue-600 text-white py-8 px-4 sm:px-6">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="max-w-2xl">
+        <div class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 px-3 py-1 rounded-full mb-3">
+          <span>🛡️ Verified Campus Peer-to-Peer Exchange</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+          Buy, sell & swap academic gear with verified students.
+        </h1>
+        <p class="text-indigo-100 text-sm sm:text-base mt-2">
+          Filter by course code, check seller trust ratings, ask public Q&As before meeting on campus, and save up to 60% on semester essentials.
+        </p>
+      </div>
+      <div class="bg-white/10 border border-white/20 rounded-xl p-4 text-sm backdrop-blur-sm w-full md:w-auto">
+        <div class="font-semibold text-white mb-1">Active Campus Stats</div>
+        <div class="grid grid-cols-3 gap-4 text-center pt-1">
+          <div>
+            <div id="stat-listings" class="text-xl font-bold">0</div>
+            <div class="text-xs text-indigo-100">Listings</div>
+          </div>
+          <div>
+            <div class="text-xl font-bold">100%</div>
+            <div class="text-xs text-indigo-100">Student IDs</div>
+          </div>
+          <div>
+            <div class="text-xl font-bold">LKR</div>
+            <div class="text-xs text-indigo-100">Zero Fees</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full">
+
+    <!-- VIEW 1: MARKETPLACE FEED -->
+    <div id="view-marketplace">
+      <!-- Search & Filter Controls -->
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-6 space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input type="text" id="search-input" oninput="renderMarketplace()"
+              placeholder="Search by book title, gear, or course code (e.g., MGS 2102, ACF 2102)..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="absolute left-3.5 top-2.5 text-slate-400">🔍</span>
+          </div>
+          <label class="inline-flex items-center gap-2 text-sm text-slate-700 bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200 cursor-pointer select-none">
+            <input type="checkbox" id="swap-only-filter" onchange="renderMarketplace()" class="rounded text-indigo-600 focus:ring-indigo-500">
+            <span>Open to Swap Only</span>
+          </label>
+        </div>
+
+        <!-- Category Pills -->
+        <div class="flex flex-wrap items-center gap-2" id="category-filters">
+          <button onclick="setCategory('All')" data-cat="All" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-600 text-white">All Items</button>
+          <button onclick="setCategory('Textbooks')" data-cat="Textbooks" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Textbooks</button>
+          <button onclick="setCategory('Calculators & Tech')" data-cat="Calculators & Tech" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Calculators & Tech</button>
+          <button onclick="setCategory('Lab & Study Gear')" data-cat="Lab & Study Gear" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Lab & Study Gear</button>
+          <button onclick="setCategory('Lecture Notes')" data-cat="Lecture Notes" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Annotated Notes</button>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Cards injected by JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16 bg-white rounded-xl border border-slate-200">
+        <div class="text-4xl mb-2">📚</div>
+        <h3 class="font-semibold text-slate-900">No matching listings found</h3>
+        <p class="text-sm text-slate-500 mt-1">Try clearing your filters or post a request on the Community ISO Board.</p>
+      </div>
+    </div>
+
+    <!-- VIEW 2: COMMUNITY "IN SEARCH OF" (ISO) BOARD -->
+    <div id="view-iso" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Community "In Search Of" (ISO) Board</h2>
+          <p class="text-sm text-slate-600">Can't find a specific textbook or calculator? Post a request so senior batch students can offer theirs.</p>
+        </div>
+        <button onclick="openModal('iso-modal')" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg shrink-0">
+          + Post ISO Request
+        </button>
+      </div>
+
+      <div id="iso-list" class="space-y-4">
+        <!-- ISO items injected by JS -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 px-4 sm:px-6 mt-12">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-700">UniShelf</strong> — E-Commerce Group Project Prototype (C2C Social Commerce Model)
+      </div>
+      <button onclick="resetDemoData()" class="text-indigo-600 hover:underline font-medium">
+        Reset Demo Data
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: LISTING DETAILS + SOCIAL Q&A + RESERVATION -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden my-8">
+      <div id="detail-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: POST NEW LISTING -->
+  <div id="post-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">List an Item on UniShelf</h3>
+        <button onclick="closeModal('post-modal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form onsubmit="handleNewListing(event)" class="space-y-4 text-sm">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Item Title *</label>
+          <input type="text" id="new-title" required placeholder="e.g., Principles of Marketing (Kotler) 18th Ed"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Course Code *</label>
+            <input type="text" id="new-course" required placeholder="e.g., MGS 2102"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Category *</label>
+            <select id="new-category" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <option>Textbooks</option>
+              <option>Calculators & Tech</option>
+              <option>Lab & Study Gear</option>
+              <option>Lecture Notes</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Price (LKR) *</label>
+            <input type="number" id="new-price" required min="0" placeholder="e.g., 1500"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Condition *</label>
+            <select id="new-condition" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <option>Like New</option>
+              <option>Good (Light Notes)</option>
+              <option>Well Used</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Your Name & Batch *</label>
+            <input type="text" id="new-seller" required placeholder="e.g., Kavindu P. (Batch '24)"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Campus Meetup Spot *</label>
+            <input type="text" id="new-meetup" required placeholder="e.g., Main Library Lobby"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Description</label>
+          <textarea id="new-desc" rows="2" placeholder="Mention included past papers, edition details, or swap preferences..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+        <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+          <input type="checkbox" id="new-swap" class="rounded text-indigo-600">
+          <span>Open to peer-to-peer item swap (e.g., trade for next semester's book)</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('post-modal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700">Publish Listing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: POST ISO REQUEST -->
+  <div id="iso-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Post an "In Search Of" Request</h3>
+        <button onclick="closeModal('iso-modal')" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <form onsubmit="handleNewISO(event)" class="space-y-4 text-sm">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">What are you looking for? *</label>
+          <input type="text" id="iso-item" required placeholder="e.g., Casio fx-991EX Scientific Calculator"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Course Code *</label>
+            <input type="text" id="iso-course" required placeholder="e.g., ACF 2102"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg uppercase">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Target Budget (LKR) *</label>
+            <input type="number" id="iso-budget" required placeholder="e.g., 3500"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Your Name & Batch *</label>
+          <input type="text" id="iso-student" required placeholder="e.g., Nethmi S. (Batch '25)"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('iso-modal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-medium">Post Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- INITIAL SEED DATA ---
+    const defaultListings = [
+      {
+        id: 101,
+        title: "Organizational Behavior (Robbins & Judge) - 18th Ed",
+        course: "HRM 2201",
+        category: "Textbooks",
+        price: 1850,
+        condition: "Like New",
+        openToSwap: true,
+        status: "Available",
+        seller: "Sanduni W. (Batch '23)",
+        rating: "4.9",
+        swapsCount: 14,
+        endorsements: ["Accurate Condition", "Includes Past Papers"],
+        meetup: "Management Faculty Canteen",
+        icon: "📘",
+        description: "Clean pages with zero highlighting. Includes printed 2024 & 2025 mid-semester past paper answers. Willing to swap for an E-Commerce or Quality Management textbook.",
+        qa: [
+          { author: "Kasun M.", role: "Buyer", text: "Does this include the case study summaries at the back?", time: "2h ago" },
+          { author: "Sanduni W.", role: "Seller", text: "Yes! All chapter case study notes are intact.", time: "1h ago" }
+        ]
+      },
+      {
+        id: 102,
+        title: "Casio fx-991ES PLUS Scientific Calculator (Original)",
+        course: "ACF 2102",
+        category: "Calculators & Tech",
+        price: 3200,
+        condition: "Good (Light Notes)",
+        openToSwap: false,
+        status: "Available",
+        seller: "Tharindu R. (Batch '22)",
+        rating: "5.0",
+        swapsCount: 21,
+        endorsements: ["Punctual Meetup", "Verified Original"],
+        meetup: "Main Library Entrance",
+        icon: "🧮",
+        description: "Used for Computerized Accounting and Financial Management exams. Battery recently replaced, slide cover included.",
+        qa: [
+          { author: "Dilani K.", role: "Buyer", text: "Is the solar panel working properly?", time: "Yesterday" },
+          { author: "Tharindu R.", role: "Seller", text: "Yes, 100% functional—you can test it during the meetup.", time: "Yesterday" }
+        ]
+      },
+      {
+        id: 103,
+        title: "Business Communication & Presentation Handbook + Slide Deck",
+        course: "MGS 2102",
+        category: "Lecture Notes",
+        price: 750,
+        condition: "Like New",
+        openToSwap: true,
+        status: "Available",
+        seller: "Dinuka J. (Batch '24)",
+        rating: "4.8",
+        swapsCount: 7,
+        endorsements: ["Helpful Senior", "A-Grade Notes"],
+        meetup: "Arts Theater Steps",
+        icon: "📝",
+        description: "Spiral-bound lecture compilation covering report writing, business proposals, and viva prep checklists.",
+        qa: []
+      },
+      {
+        id: 104,
+        title: "Cotton Lab Coat (Size M) + Safety Goggles Set",
+        course: "CHE 1104",
+        category: "Lab & Study Gear",
+        price: 1400,
+        condition: "Like New",
+        openToSwap: false,
+        status: "Reserved",
+        seller: "Ravindi P. (Batch '23)",
+        rating: "4.9",
+        swapsCount: 9,
+        endorsements: ["Clean Condition", "Fast Reply"],
+        meetup: "Science Faculty Lobby",
+        icon: "🥼",
+        description: "Freshly laundered thick cotton lab coat with zero stains. Used for only one semester.",
+        qa: []
+      }
+    ];
+
+    const defaultISOs = [
+      {
+        id: 201,
+        item: "Financial Accounting & Reporting Textbook (or PDF + Print)",
+        course: "ACF 2102",
+        budget: 1600,
+        student: "Hiruni T. (Batch '25)",
+        time: "3 hours ago",
+        replies: [
+          { sender: "Chamath D. (Batch '23)", note: "I have the 2024 edition in good condition! Can hand over tomorrow near the library for LKR 1,500." }
+        ]
+      },
+      {
+        id: 202,
+        item: "E-Commerce & Digital Business Strategy Reference Book",
+        course: "MGS 2203",
+        budget: 2000,
+        student: "Isuru B. (Batch '24)",
+        time: "1 day ago",
+        replies: []
+      }
+    ];
+
+    // --- STATE MANAGEMENT ---
+    let listings = JSON.parse(localStorage.getItem('unishelf_listings')) || defaultListings;
+    let isoRequests = JSON.parse(localStorage.getItem('unishelf_isos')) || defaultISOs;
+    let activeCategory = 'All';
+
+    function saveState() {
+      localStorage.setItem('unishelf_listings', JSON.stringify(listings));
+      localStorage.setItem('unishelf_isos', JSON.stringify(isoRequests));
+      updateStats();
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem('unishelf_listings');
+      localStorage.removeItem('unishelf_isos');
+      listings = JSON.parse(JSON.stringify(defaultListings));
+      isoRequests = JSON.parse(JSON.stringify(defaultISOs));
+      renderMarketplace();
+      renderISO();
+      updateStats();
+    }
+
+    function updateStats() {
+      document.getElementById('stat-listings').textContent = listings.length;
+      document.getElementById('iso-count-badge').textContent = isoRequests.length;
+    }
+
+    // --- TAB NAVIGATION ---
+    function switchTab(tab) {
+      const mView = document.getElementById('view-marketplace');
+      const iView = document.getElementById('view-iso');
+      const mBtn = document.getElementById('tab-marketplace');
+      const iBtn = document.getElementById('tab-iso');
+
+      if (tab === 'marketplace') {
+        mView.classList.remove('hidden');
+        iView.classList.add('hidden');
+        mBtn.className = "px-3 py-1.5 rounded-md text-sm font-medium bg-white text-slate-900 shadow-sm transition";
+        iBtn.className = "px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5";
+      } else {
+        mView.classList.add('hidden');
+        iView.classList.remove('hidden');
+        iBtn.className = "px-3 py-1.5 rounded-md text-sm font-medium bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5";
+        mBtn.className = "px-3 py-1.5 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+        renderISO();
+      }
+    }
+
+    // --- CATEGORY FILTER ---
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-600 text-white";
+        } else {
+          btn.className = "cat-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200";
+        }
+      });
+      renderMarketplace();
+    }
+
+    // --- RENDER MARKETPLACE ---
+    function renderMarketplace() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const swapOnly = document.getElementById('swap-only-filter').checked;
+      const grid = document.getElementById('listings-grid');
+      const empty = document.getElementById('empty-state');
+
+      const filtered = listings.filter(item => {
+        const matchesCat = activeCategory === 'All' || item.category === activeCategory;
+        const matchesSwap = !swapOnly || item.openToSwap;
+        const matchesQuery = !query ||
+          item.title.toLowerCase().includes(query) ||
+          item.course.toLowerCase().includes(query) ||
+          item.description.toLowerCase().includes(query);
+        return matchesCat && matchesSwap && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(item => `
+        <div onclick="openDetailModal(${item.id})"
+          class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col justify-between overflow-hidden group">
+          <div>
+            <!-- Card Top Visual -->
+            <div class="h-36 bg-slate-100 flex items-center justify-center relative border-b border-slate-100">
+              <span class="text-5xl group-hover:scale-110 transition-transform">${item.icon || '📚'}</span>
+              <span class="absolute top-3 left-3 text-xs font-bold px-2.5 py-1 rounded-md bg-slate-900 text-white tracking-wide">
+                ${item.course}
+              </span>
+              <span class="absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                item.status === 'Available' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+              }">
+                ${item.status}
+              </span>
+              ${item.openToSwap ? `
+                <span class="absolute bottom-2.5 left-3 text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  🔄 Open to Swap
+                </span>` : ''}
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-4">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+                <span>${item.category}</span>
+                <span>${item.condition}</span>
+              </div>
+              <h3 class="font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-indigo-600 transition">
+                ${item.title}
+              </h3>
+              <div class="mt-3 text-lg font-bold text-slate-900">
+                LKR ${Number(item.price).toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          <!-- Seller Social Trust Footer -->
+          <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5 truncate">
+              <span class="text-indigo-600 font-bold" title="Verified University Student">✓</span>
+              <span class="font-medium text-slate-700 truncate">${item.seller}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-slate-600">
+              <span>★ ${item.rating}</span>
+              <span>• 💬 ${item.qa.length}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- LISTING DETAIL MODAL & SOCIAL Q&A ---
+    function openDetailModal(id) {
+      const item = listings.find(l => l.id === id);
+      if (!item) return;
+
+      const shareText = encodeURIComponent(`Check out this listing on UniShelf (${item.course}): ${item.title} for LKR ${item.price} — Meetup at ${item.meetup}`);
+      const waShareUrl = `https://wa.me/?text=${shareText}`;
+
+      const qaHtml = item.qa.length > 0
+        ? item.qa.map(q => `
+            <div class="p-3 rounded-lg ${q.role === 'Seller' ? 'bg-indigo-50/70 border border-indigo-100 ml-4' : 'bg-slate-50 border border-slate-200'}">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-800">${q.author}
+                  <span class="ml-1 text-[10px] px-1.5 py-0.2 rounded ${q.role === 'Seller' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700'}">${q.role}</span>
+                </span>
+                <span class="text-slate-400">${q.time}</span>
+              </div>
+              <p class="text-sm text-slate-700">${q.text}</p>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-500 italic">No public questions yet. Ask about edition, notes, or campus handoff time below.</p>`;
+
+      document.getElementById('detail-modal-content').innerHTML = `
+        <div class="p-6 border-b border-slate-200 flex items-start justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded bg-slate-900 text-white">${item.course}</span>
+              <span class="text-xs font-medium px-2.5 py-0.5 rounded bg-slate-100 text-slate-700">${item.condition}</span>
+              ${item.openToSwap ? '<span class="text-xs font-medium px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">🔄 Open to Swap</span>' : ''}
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">${item.title}</h2>
+          </div>
+          <button onclick="closeModal('detail-modal')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+        </div>
+
+        <div class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+          <!-- Price & Action Row -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div>
+              <div class="text-xs text-slate-500">Asking Price (Cash on Campus Meetup)</div>
+              <div class="text-2xl font-bold text-slate-900">LKR ${Number(item.price).toLocaleString()}</div>
+              <div class="text-xs text-slate-600 mt-0.5">📍 Preferred Handoff: <strong>${item.meetup}</strong></div>
+            </div>
+            <div class="flex flex-col gap-2">
+              ${item.status === 'Available'
+                ? `<button onclick="reserveItem(${item.id})" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm transition">
+                    Reserve for Meetup
+                  </button>`
+                : `<button disabled class="bg-amber-100 text-amber-800 text-sm font-semibold px-5 py-2.5 rounded-lg cursor-not-allowed">
+                    ✓ Reserved by Student
+                  </button>`
+              }
+              <a href="${waShareUrl}" target="_blank" rel="noopener"
+                class="text-center text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition">
+                📲 Share to Batch WhatsApp Group
+              </a>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Item Details</h4>
+            <p class="text-sm text-slate-700 leading-relaxed">${item.description}</p>
+          </div>
+
+          <!-- Verified Seller Reputation Card -->
+          <div class="border border-slate-200 rounded-xl p-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-semibold text-sm text-slate-900">${item.seller}</span>
+                  <span class="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full font-medium">✓ Verified ID</span>
+                </div>
+                <div class="text-xs text-slate-500 mt-1">★ ${item.rating} Peer Rating • ${item.swapsCount} Completed Campus Exchanges</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              ${item.endorsements.map(tag => `<span class="text-[11px] bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full">👍 ${tag}</span>`).join('')}
+            </div>
+          </div>
+
+          <!-- Public Buyer-Seller Q&A Thread (Social Commerce Feature) -->
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Public Buyer-Seller Q&A (${item.qa.length})</h4>
+            <div class="space-y-2.5 mb-3">
+              ${qaHtml}
+            </div>
+            <form onsubmit="addQuestion(event, ${item.id})" class="flex gap-2">
+              <input type="text" id="qa-input-${item.id}" required placeholder="Ask a public question about this item..."
+                class="flex-1 text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg">
+                Post Q&A
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      openModal('detail-modal');
+    }
+
+    function addQuestion(e, id) {
+      e.preventDefault();
+      const input = document.getElementById(`qa-input-${id}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      const item = listings.find(l => l.id === id);
+      item.qa.push({
+        author: "You (Student)",
+        role: "Buyer",
+        text: text,
+        time: "Just now"
+      });
+      saveState();
+      renderMarketplace();
+      openDetailModal(id);
+    }
+
+    function reserveItem(id) {
+      const item = listings.find(l => l.id === id);
+      if (!item) return;
+      item.status = 'Reserved';
+      saveState();
+      renderMarketplace();
+      openDetailModal(id);
+    }
+
+    // --- CREATE NEW LISTING ---
+    function handleNewListing(e) {
+      e.preventDefault();
+      const catIcons = {
+        'Textbooks': '📘',
+        'Calculators & Tech': '🧮',
+        'Lab & Study Gear': '🥼',
+        'Lecture Notes': '📝'
+      };
+      const category = document.getElementById('new-category').value;
+
+      const newItem = {
+        id: Date.now(),
+        title: document.getElementById('new-title').value.trim(),
+        course: document.getElementById('new-course').value.trim().toUpperCase(),
+        category: category,
+        price: Number(document.getElementById('new-price').value),
+        condition: document.getElementById('new-condition').value,
+        openToSwap: document.getElementById('new-swap').checked,
+        status: 'Available',
+        seller: document.getElementById('new-seller').value.trim(),
+        rating: "5.0",
+        swapsCount: 1,
+        endorsements: ["Verified Student"],
+        meetup: document.getElementById('new-meetup').value.trim(),
+        icon: catIcons[category] || '📚',
+        description: document.getElementById('new-desc').value.trim() || "Available for on-campus handoff.",
+        qa: []
+      };
+
+      listings.unshift(newItem);
+      saveState();
+      renderMarketplace();
+      e.target.reset();
+      closeModal('post-modal');
+    }
+
+    // --- ISO BOARD LOGIC ---
+    function renderISO() {
+      const container = document.getElementById('iso-list');
+      container.innerHTML = isoRequests.map(req => `
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 mr-2">${req.course}</span>
+              <span class="text-xs text-slate-500">Posted by <strong>${req.student}</strong> • ${req.time}</span>
+              <h3 class="font-bold text-slate-900 text-base mt-1">Looking for: ${req.item}</h3>
+            </div>
+            <div class="text-sm font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200 self-start">
+              Budget: ~LKR ${Number(req.budget).toLocaleString()}
+            </div>
+          </div>
+
+          ${req.replies.length > 0 ? `
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+              ${req.replies.map(r => `
+                <div class="text-sm bg-slate-50 p-3 rounded-lg border border-slate-200">
+                  <span class="font-semibold text-indigo-700">✓ ${r.sender}:</span>
+                  <span class="text-slate-700">${r.note}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <form onsubmit="replyISO(event, ${req.id})" class="flex gap-2 pt-1">
+            <input type="text" id="iso-reply-${req.id}" required placeholder="Have this item? Reply with condition & meetup availability..."
+              class="flex-1 text-sm px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-4 py-2 rounded-lg shrink-0">
+              Offer Item
+            </button>
+          </form>
+        </div>
+      `).join('');
+    }
+
+    function handleNewISO(e) {
+      e.preventDefault();
+      isoRequests.unshift({
+        id: Date.now(),
+        item: document.getElementById('iso-item').value.trim(),
+        course: document.getElementById('iso-course').value.trim().toUpperCase(),
+        budget: Number(document.getElementById('iso-budget').value),
+        student: document.getElementById('iso-student').value.trim(),
+        time: "Just now",
+        replies: []
+      });
+      saveState();
+      renderISO();
+      e.target.reset();
+      closeModal('iso-modal');
+    }
+
+    function replyISO(e, id) {
+      e.preventDefault();
+      const input = document.getElementById(`iso-reply-${id}`);
+      const note = input.value.trim();
+      if (!note) return;
+
+      const req = isoRequests.find(r => r.id === id);
+      req.replies.push({
+        sender: "You (Verified Student)",
+        note: note
+      });
+      saveState();
+      renderISO();
+    }
+
+    // --- MODAL HELPERS ---
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Initialize
+    updateStats();
+    renderMarketplace();
+  </script>
+</body>
+</html>
